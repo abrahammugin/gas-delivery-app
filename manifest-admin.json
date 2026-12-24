@@ -3,7 +3,7 @@
   "short_name": "Gas Admin",
   "id": "/gas-delivery-app/admin.html",
   "start_url": "/gas-delivery-app/admin.html",
-  "scope": "/gas-delivery-app/",
+  "scope": "/gas-delivery-app/admin.html",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#ff6b00",
