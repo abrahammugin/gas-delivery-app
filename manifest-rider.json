@@ -3,7 +3,7 @@
   "short_name": "Gas Rider",
   "id": "/gas-delivery-app/rider.html",
   "start_url": "/gas-delivery-app/rider.html",
-  "scope":"/gas-delivery-app/admin.html"
+  "scope":"/gas-delivery-app/admin.html",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#ff6b00",
