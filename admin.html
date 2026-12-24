@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <title>Admin Dashboard — Last-Mile Gas Delivery</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root { --orange: #f97316; --green: #16a34a; --dark: #0f172a; --bg: #f1f5f9; --card: #ffffff; --border: #e2e8f0; }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--dark); }
+    .header { background: var(--dark); color: white; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 10; }
+    .header h1 { margin: 0; font-size: 1.15rem; }
+    .header span { font-size: 0.78rem; color: #94a3b8; }
+    .container { max-width: 900px; margin: 0 auto; padding: 16px; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+    .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; text-align: center; }
+    .stat-card .label { font-size: 0.75rem; color: #64748b; font-weight: 600; }
+    .stat-card .value { font-size: 1.25rem; font-weight: 800; margin-top: 4px; color: var(--dark); }
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+    .tab-btn { flex: 1; padding: 11px; border: 1.5px solid var(--border); background: white; border-radius: 10px; font-weight: 700; cursor: pointer; color: #475569; }
+    .tab-btn.active { background: var(--orange); color: white; border-color: var(--orange); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 10px; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+    .badge.Pending { background: #fef9c3; color: #854d0e; }
+    .badge.Paid { background: #dcfce7; color: #166534; }
+    .badge.Dispatched { background: #dbeafe; color: #1d4ed8; }
+    .badge.Delivered { background: #e2e8f0; color: #475569; }
+    .meta { font-size: 0.88rem; color: #334155; margin: 8px 0; line-height: 1.5; }
+    select, input[type="number"] { padding: 8px 10px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 0.88rem; font-weight: 600; }
+    .btn-save { background: var(--green); color: white; border: none; padding: 8px 14px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+    .btn-sm { padding: 7px 12px; border-radius: 8px; border: 1.5px solid var(--border); background: #f8fafc; font-size: 0.82rem; font-weight: 700; cursor: pointer; text-decoration: none; color: var(--dark); }
+    .price-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); gap: 8px; }
+    .price-row:last-child { border-bottom: none; }
+    .price-info { font-size: 0.9rem; font-weight: 600; }
+    .price-info small { display: block; color: #64748b; font-weight: 400; }
+    .price-edit { display: flex; gap: 6px; align-items: center; }
+    .price-edit input { width: 95px; }
+    .empty { text-align: center; padding: 30px; color: #64748b; }
+  </style>
+</head>
+<body>
+<div class="header"><div><h1>🛠️ Gas Admin Dashboard</h1><span>Live Orders • M-Pesa Verification • Price Control</span></div></div>
+<div class="container">
+  <div class="stats">
+    <div class="stat-card"><div class="label">Total Revenue</div><div class="value" id="statRevenue">KES 0</div></div>
+    <div class="stat-card"><div class="label">Active Orders</div><div class="value" id="statActive">0</div></div>
+    <div class="stat-card"><div class="label">Delivered</div><div class="value" id="statDone">0</div></div>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('orders')">📦 Orders</button>
+    <button class="tab-btn" onclick="switchTab('prices')">💰 Edit Prices</button>
+  </div>
+  <div id="ordersTab"><div id="ordersList"><div class="empty">Loading orders...</div></div></div>
+  <div id="pricesTab" style="display:none;"><div class="card" id="pricesList"><div class="empty">Loading prices...</div></div></div>
+</div>
+<script>
+  if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js').catch(() => {}); }
+  const SUPABASE_URL = 'https://dnpkgibfhcmawwlvnnze.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_Xu50hxS1CdyfDnnKfttZ7Q_6KvI13aC';
+  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  function switchTab(tab) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    if (tab === 'orders') { document.querySelectorAll('.tab-btn')[0].classList.add('active'); document.getElementById('ordersTab').style.display = 'block'; document.getElementById('pricesTab').style.display = 'none'; }
+    else { document.querySelectorAll('.tab-btn')[1].classList.add('active'); document.getElementById('ordersTab').style.display = 'none'; document.getElementById('pricesTab').style.display = 'block'; loadPrices(); }
+  }
+  async function loadOrders() {
+    const { data, error } = await db.from('orders').select('*').order('created_at', { ascending: false });
+    const list = document.getElementById('ordersList');
+    if (error) { list.innerHTML = `<div class="empty">Error: ${error.message}</div>`; return; }
+    const orders = data || [];
+    const revenue = orders.filter(o => o.status !== 'Pending Payment').reduce((sum, o) => sum + (o.total_price || 0), 0);
+    document.getElementById('statRevenue').textContent = `KES ${revenue.toLocaleString()}`;
+    document.getElementById('statActive').textContent = orders.filter(o => o.status !== 'Delivered').length;
+    document.getElementById('statDone').textContent = orders.filter(o => o.status === 'Delivered').length;
+    if (orders.length === 0) { list.innerHTML = `<div class="empty">No orders yet.</div>`; return; }
+    list.innerHTML = orders.map(o => {
+      const badgeClass = o.status.split(' ')[0];
+      return `<div class="card"><div class="row"><strong>${o.brand} • ${o.cylinder_size} (${o.order_type})</strong><span class="badge ${badgeClass}">${o.status}</span></div><div class="meta"><div><strong>Amount:</strong> KES ${o.total_price.toLocaleString()} ${o.mpesa_code ? `| <strong>M-Pesa:</strong> <code>${o.mpesa_code}</code>` : '| <em>No M-Pesa code</em>'}</div><div><strong>Customer:</strong> ${o.customer_phone} &nbsp; <a class="btn-sm" href="tel:${o.customer_phone}">📞 Call</a></div><div><strong>Location:</strong> ${o.delivery_location}</div></div><div class="row"><select onchange="updateOrderStatus('${o.id}', this.value)"><option value="Pending Payment" ${o.status === 'Pending Payment' ? 'selected' : ''}>Pending Payment</option><option value="Paid" ${o.status === 'Paid' ? 'selected' : ''}>Paid (Verified)</option><option value="Dispatched" ${o.status === 'Dispatched' ? 'selected' : ''}>Dispatched</option><option value="Delivered" ${o.status === 'Delivered' ? 'selected' : ''}>Delivered</option></select><small style="color:#64748b;">${new Date(o.created_at).toLocaleString()}</small></div></div>`;
+    }).join('');
+  }
+  async function updateOrderStatus(orderId, newStatus) {
+    const { error } = await db.from('orders').update({ status: newStatus }).eq('id', orderId);
+    if (error) alert('Failed to update: ' + error.message); else loadOrders();
+  }
+  async function loadPrices() {
+    const { data, error } = await db.from('products').select('*').order('brand').order('cylinder_size').order('order_type');
+    const container = document.getElementById('pricesList');
+    if (error) { container.innerHTML = `<div class="empty">Error: ${error.message}</div>`; return; }
+    container.innerHTML = (data || []).map(p => `<div class="price-row"><div class="price-info">${p.brand} — ${p.cylinder_size}<small>${p.order_type}</small></div><div class="price-edit"><input type="number" id="price-${p.id}" value="${p.price_kes}" /><button class="btn-save" onclick="savePrice('${p.id}')">Save</button></div></div>`).join('');
+  }
+  async function savePrice(productId) {
+    const newVal = parseInt(document.getElementById('price-' + productId).value, 10);
+    if (!newVal || newVal < 0) return;
+    const { error } = await db.from('products').update({ price_kes: newVal }).eq('id', productId);
+    if (error) alert('Error: ' + error.message); else alert('Price updated!');
+  }
+  db.channel('admin-orders').on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => loadOrders()).subscribe();
+  loadOrders();
+</script>
+</body>
+</html>

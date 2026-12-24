@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="110" fill="#f97316"/>
+  <path d="M256 96c-12 44-56 76-56 140 0 42 26 76 56 76s56-34 56-76c0-64-44-96-56-140z" fill="#fff"/>
+  <rect x="176" y="330" width="160" height="86" rx="22" fill="#1e293b"/>
+  <rect x="216" y="302" width="80" height="32" rx="10" fill="#1e293b"/>
+  <text x="256" y="388" font-family="Arial, sans-serif" font-size="44" font-weight="bold" fill="#fff" text-anchor="middle">GAS</text>
+</svg>

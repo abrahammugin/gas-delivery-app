@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f97316" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <title>Last-Mile Gas Delivery App</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root { --orange: #f97316; --orange-dark: #ea580c; --green: #16a34a; --green-dark: #15803d; --dark: #1e293b; --bg: #f1f5f9; --card: #ffffff; --border: #e2e8f0; }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--dark); display: flex; justify-content: center; }
+    .app { width: 100%; max-width: 440px; min-height: 100vh; background: var(--card); box-shadow: 0 10px 30px rgba(0,0,0,0.08); display: flex; flex-direction: column; }
+    .header { background: var(--orange); color: white; padding: 18px 20px; text-align: center; }
+    .header h1 { margin: 0; font-size: 1.25rem; font-weight: 700; }
+    .header p { margin: 4px 0 0; font-size: 0.85rem; opacity: 0.95; }
+    .content { padding: 18px; flex: 1; }
+    .section-title { font-weight: 700; font-size: 0.95rem; margin: 14px 0 8px; }
+    .segmented { display: flex; background: #f1f5f9; border-radius: 12px; padding: 4px; border: 1px solid var(--border); }
+    .segmented button { flex: 1; border: none; background: transparent; padding: 11px; font-size: 0.95rem; font-weight: 600; border-radius: 9px; cursor: pointer; color: #475569; transition: all 0.2s; }
+    .segmented button.active { background: var(--orange); color: white; box-shadow: 0 2px 6px rgba(249,115,22,0.35); }
+    .brand-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .brand-card { border: 2px solid var(--border); border-radius: 12px; padding: 10px 4px; text-align: center; cursor: pointer; background: white; transition: all 0.2s; }
+    .brand-card.active { border-color: var(--orange); background: #fff7ed; }
+    .brand-card .icon { font-size: 1.4rem; display: block; margin-bottom: 4px; }
+    .brand-card span { font-size: 0.78rem; font-weight: 700; }
+    .input-group { margin-top: 10px; }
+    .input-row { display: flex; gap: 8px; }
+    input[type="text"], input[type="tel"] { width: 100%; padding: 12px 14px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 0.95rem; outline: none; }
+    input:focus { border-color: var(--orange); }
+    .gps-btn { background: #fff7ed; border: 1.5px solid var(--orange); color: var(--orange-dark); border-radius: 10px; padding: 0 14px; font-weight: 700; font-size: 0.85rem; cursor: pointer; white-space: nowrap; }
+    .price-box { margin-top: 16px; background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; }
+    .price-box .label { font-size: 0.85rem; color: #64748b; }
+    .price-box .amount { font-size: 1.35rem; font-weight: 800; color: var(--dark); }
+    .mpesa-btn { width: 100%; margin-top: 16px; background: var(--green); color: white; border: none; padding: 15px; border-radius: 12px; font-size: 1.05rem; font-weight: 700; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 8px; box-shadow: 0 4px 12px rgba(22,163,74,0.3); }
+    .mpesa-btn:hover { background: var(--green-dark); }
+    .mpesa-btn:disabled { background: #94a3b8; cursor: not-allowed; }
+    #trackingView { display: none; }
+    #map { height: 280px; width: 100%; border-radius: 12px; border: 1px solid var(--border); margin-top: 10px; }
+    .status-pill { display: inline-block; background: #dcfce7; color: #166534; padding: 5px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 700; margin-top: 6px; }
+    .info-card { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-top: 12px; font-size: 0.9rem; }
+    .secondary-btn { width: 100%; margin-top: 12px; padding: 12px; border-radius: 10px; border: 1.5px solid var(--border); background: white; font-weight: 700; cursor: pointer; }
+    .footer-call { padding: 12px; text-align: center; border-top: 1px solid var(--border); background: #fafafa; font-size: 0.9rem; font-weight: 700; }
+    .footer-call a { color: var(--orange-dark); text-decoration: none; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>Last-Mile Gas Delivery App</h1>
+    <p>Book Your Gas Easily • EPRA Certified Vendors</p>
+  </div>
+  <div class="content" id="bookingView">
+    <div class="section-title">Cylinder Size</div>
+    <div class="segmented" id="sizeGroup">
+      <button type="button" class="active" data-val="6kg">6kg</button>
+      <button type="button" data-val="13kg">13kg</button>
+    </div>
+    <div class="section-title">Gas Brand</div>
+    <div class="brand-grid" id="brandGroup">
+      <div class="brand-card active" data-val="K-Gas"><span class="icon">🔥</span><span>K-Gas</span></div>
+      <div class="brand-card" data-val="ProGas"><span class="icon">💧</span><span>ProGas</span></div>
+      <div class="brand-card" data-val="Total"><span class="icon">⛽</span><span>Total</span></div>
+      <div class="brand-card" data-val="Rubis"><span class="icon">🛡️</span><span>Rubis</span></div>
+    </div>
+    <div class="section-title">Order Type</div>
+    <div class="segmented" id="typeGroup">
+      <button type="button" class="active" data-val="Refill">Refill (Exchange)</button>
+      <button type="button" data-val="New Complete Set">New Complete Set</button>
+    </div>
+    <div class="section-title">Delivery & Contact</div>
+    <div class="input-group">
+      <div class="input-row">
+        <input type="text" id="deliveryLocation" placeholder="📍 Delivery Location / Landmark" />
+        <button type="button" class="gps-btn" onclick="getMyGPS()">Use GPS</button>
+      </div>
+    </div>
+    <div class="input-group"><input type="tel" id="customerPhone" placeholder="📱 M-Pesa Phone (e.g. 0712345678)" /></div>
+    <div class="input-group"><input type="text" id="mpesaCode" placeholder="🧾 M-Pesa Code (optional for now)" /></div>
+    <div class="price-box">
+      <div>
+        <div class="label" id="selectedSummary">K-Gas • 6kg • Refill</div>
+        <div style="font-size:0.75rem; color:#16a34a; font-weight:600;">✓ Empty-for-Full Exchange Included</div>
+      </div>
+      <div class="amount" id="priceDisplay">KES --</div>
+    </div>
+    <button type="button" class="mpesa-btn" id="checkoutBtn" onclick="placeOrder()">💚 M-Pesa Checkout</button>
+    <p id="statusMsg" style="text-align:center; font-size:0.85rem; color:#64748b; margin-top:10px;"></p>
+  </div>
+  <div class="content" id="trackingView">
+    <h2 style="margin:0; font-size:1.15rem;">Live Boda Rider Tracking</h2>
+    <div class="status-pill" id="orderStatusBadge">Order Confirmed • Waiting for Rider</div>
+    <div id="map"></div>
+    <div class="info-card" id="orderDetailsCard"></div>
+    <button type="button" class="secondary-btn" onclick="resetToBooking()">← Book Another Gas</button>
+  </div>
+  <div class="footer-call">Need help? <a href="tel:0797724791">📞 Call: 0797724791</a></div>
+</div>
+<script>
+  if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js').catch(() => {}); }
+  const SUPABASE_URL = 'https://dnpkgibfhcmawwlvnnze.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_Xu50hxS1CdyfDnnKfttZ7Q_6KvI13aC';
+  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  let products = [], selectedSize = '6kg', selectedBrand = 'K-Gas', selectedType = 'Refill', customerLat = null, customerLng = null, map = null, riderMarker = null, customerMarker = null;
+  async function loadProducts() {
+    const { data, error } = await db.from('products').select('*').eq('is_available', true);
+    if (error) { document.getElementById('statusMsg').textContent = 'Error loading prices: ' + error.message; return; }
+    products = data || []; updatePriceUI();
+  }
+  function updatePriceUI() {
+    const match = products.find(p => p.brand === selectedBrand && p.cylinder_size === selectedSize && p.order_type === selectedType);
+    document.getElementById('selectedSummary').textContent = `${selectedBrand} • ${selectedSize} • ${selectedType}`;
+    document.getElementById('priceDisplay').textContent = match ? `KES ${match.price_kes.toLocaleString()}` : 'KES --';
+  }
+  document.querySelectorAll('#sizeGroup button').forEach(btn => { btn.onclick = () => { document.querySelectorAll('#sizeGroup button').forEach(b => b.classList.remove('active')); btn.classList.add('active'); selectedSize = btn.dataset.val; updatePriceUI(); }; });
+  document.querySelectorAll('#brandGroup .brand-card').forEach(card => { card.onclick = () => { document.querySelectorAll('#brandGroup .brand-card').forEach(c => c.classList.remove('active')); card.classList.add('active'); selectedBrand = card.dataset.val; updatePriceUI(); }; });
+  document.querySelectorAll('#typeGroup button').forEach(btn => { btn.onclick = () => { document.querySelectorAll('#typeGroup button').forEach(b => b.classList.remove('active')); btn.classList.add('active'); selectedType = btn.dataset.val; updatePriceUI(); }; });
+  function getMyGPS() {
+    const msg = document.getElementById('statusMsg');
+    if (!navigator.geolocation) { msg.textContent = 'GPS is not supported on this device.'; return; }
+    msg.textContent = 'Getting your location...';
+    navigator.geolocation.getCurrentPosition(pos => { customerLat = pos.coords.latitude; customerLng = pos.coords.longitude; document.getElementById('deliveryLocation').value = `GPS Pin (${customerLat.toFixed(5)}, ${customerLng.toFixed(5)})`; msg.textContent = 'Location pinned!'; }, err => { msg.textContent = 'Could not get GPS: ' + err.message; }, { enableHighAccuracy: true });
+  }
+  async function placeOrder() {
+    const loc = document.getElementById('deliveryLocation').value.trim(), phone = document.getElementById('customerPhone').value.trim(), mpesaCode = document.getElementById('mpesaCode').value.trim(), msg = document.getElementById('statusMsg');
+    if (!loc || !phone) { msg.textContent = 'Please enter your delivery location and phone number.'; return; }
+    const match = products.find(p => p.brand === selectedBrand && p.cylinder_size === selectedSize && p.order_type === selectedType);
+    if (!match) { msg.textContent = 'Selected product price not found.'; return; }
+    const btn = document.getElementById('checkoutBtn'); btn.disabled = true; btn.textContent = 'Booking Order...';
+    const { data, error } = await db.from('orders').insert([{ customer_phone: phone, product_id: match.id, brand: selectedBrand, cylinder_size: selectedSize, order_type: selectedType, exchange_empty: selectedType === 'Refill', delivery_location: loc, customer_lat: customerLat, customer_lng: customerLng, total_price: match.price_kes, mpesa_code: mpesaCode || null, status: mpesaCode ? 'Paid' : 'Pending Payment' }]).select().single();
+    btn.disabled = false; btn.textContent = '💚 M-Pesa Checkout';
+    if (error) { msg.textContent = 'Order failed: ' + error.message; return; }
+    showTrackingView(data);
+  }
+  function showTrackingView(order) {
+    document.getElementById('bookingView').style.display = 'none';
+    document.getElementById('trackingView').style.display = 'block';
+    document.getElementById('orderStatusBadge').textContent = `Status: ${order.status}`;
+    document.getElementById('orderDetailsCard').innerHTML = `<strong>Order:</strong> ${order.brand} (${order.cylinder_size}) - ${order.order_type}<br><strong>Amount:</strong> KES ${order.total_price.toLocaleString()}<br><strong>Location:</strong> ${order.delivery_location}<br><strong>Order ID:</strong> <code>${order.id.slice(0, 8)}</code>`;
+    const startLat = order.customer_lat || -1.0833, startLng = order.customer_lng || 35.8667;
+    if (!map) { map = L.map('map').setView([startLat, startLng], 14); L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(map); } else { map.setView([startLat, startLng], 14); }
+    if (customerMarker) map.removeLayer(customerMarker);
+    customerMarker = L.marker([startLat, startLng]).addTo(map).bindPopup('📍 Your Delivery Location').openPopup();
+    db.channel('track-' + order.id).on('postgres_changes', { event: '*', schema: 'public', table: 'rider_locations', filter: `order_id=eq.${order.id}` }, payload => {
+      const { latitude, longitude } = payload.new;
+      if (!riderMarker) { riderMarker = L.marker([latitude, longitude]).addTo(map).bindPopup('🏍️ Boda Rider').openPopup(); } else { riderMarker.setLatLng([latitude, longitude]); }
+      map.panTo([latitude, longitude]);
+      document.getElementById('orderStatusBadge').textContent = '🏍️ Rider is on the way!';
+    }).subscribe();
+  }
+  function resetToBooking() { document.getElementById('trackingView').style.display = 'none'; document.getElementById('bookingView').style.display = 'block'; }
+  loadProducts();
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "Last-Mile Gas Delivery App",
+  "short_name": "GasDelivery",
+  "description": "Book gas refills and new complete sets with live boda rider tracking.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#f97316",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
