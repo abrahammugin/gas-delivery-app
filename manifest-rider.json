@@ -1,0 +1,17 @@
+{
+  "name": "Gas Delivery - Rider",
+  "short_name": "Gas Rider",
+  "id": "/gas-delivery-app/rider.html",
+  "start_url": "/gas-delivery-app/rider.html",
+  "scope": "/gas-delivery-app/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ff6b00",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

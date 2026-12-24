@@ -1,0 +1,17 @@
+{
+  "name": "Gas Delivery - Admin",
+  "short_name": "Gas Admin",
+  "id": "/gas-delivery-app/admin.html",
+  "start_url": "/gas-delivery-app/admin.html",
+  "scope": "/gas-delivery-app/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ff6b00",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
